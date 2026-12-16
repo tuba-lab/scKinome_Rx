@@ -1,0 +1,50 @@
+
+# Python virtual environments
+.venv/
+.venv_broken/
+venv/
+env/
+
+# Python temporary files
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# R temporary files
+.RData
+.Rhistory
+
+# Large datasets
+*.h5ad
+*.h5
+*.hdf5
+*.RData
+*.rds
+*.RDS
+*.mtx
+*.mtx.gz
+*.bw
+*.bigWig
+*.tar
+# Research datasets and source files
+data/
+
+# Large result files
+results/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.log
