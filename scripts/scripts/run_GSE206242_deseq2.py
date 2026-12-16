@@ -12,15 +12,13 @@ from pydeseq2.ds import DeseqStats
 # SUM159 Parental vs Paclitaxel Resistant
 # ==========================================
 
-# Project root
+# Project root: scKinome_Rx
 ROOT = Path(__file__).resolve().parents[2]
 
-# Input and output
 input_file = ROOT / "results" / "GSE206242_gene_count_matrix.csv"
 output_dir = ROOT / "results" / "GSE206242_DESeq2"
 output_dir.mkdir(parents=True, exist_ok=True)
 
-# Expected sample order
 samples = [
     "SUM159_Parental_1",
     "SUM159_Resistant_1",
@@ -28,43 +26,40 @@ samples = [
     "SUM159_Resistant_2"
 ]
 
+# ==========================================
+# Load count matrix
+# ==========================================
+
 print("Loading GSE206242 count matrix...")
+print("Project root:", ROOT)
+print("Input file:", input_file)
 
-# Load count matrix: genes x samples
-# Remove HTSeq summary categories; these are not genes
-# Load count matrix: genes x samples
+if not input_file.exists():
+    raise FileNotFoundError(
+        f"Count matrix not found: {input_file}"
+    )
+
 raw_counts = pd.read_csv(input_file, index_col=0)
 
 print("Original matrix shape:", raw_counts.shape)
 
-# Remove HTSeq summary categories; these are not genes
-# Load count matrix: genes x samples
-raw_counts = pd.read_csv(input_file, index_col=0)
-
-print("Original matrix shape:", raw_counts.shape)
-
-# Remove HTSeq summary categories; these are not genes
+# Remove HTSeq summary categories
 raw_counts = raw_counts.loc[
     ~raw_counts.index.astype(str).str.startswith("__")
 ].copy()
 
 print("After removing HTSeq summary categories:", raw_counts.shape)
 
-print("After removing HTSeq summary categories:", raw_counts.shape)
-
-# Check gene identifiers
 if raw_counts.index.has_duplicates:
     raise ValueError("Duplicate gene identifiers detected.")
 
-# Check sample names
 missing = [s for s in samples if s not in raw_counts.columns]
+
 if missing:
     raise ValueError(f"Missing samples: {missing}")
 
-# PyDESeq2 requires samples x genes
+# Convert genes x samples to samples x genes
 counts = raw_counts[samples].T.copy()
-
-# Validate raw counts
 counts = counts.apply(pd.to_numeric, errors="raise")
 
 if counts.isna().any().any():
@@ -73,7 +68,9 @@ if counts.isna().any().any():
 if (counts < 0).any().any():
     raise ValueError("Negative counts found.")
 
-if not np.equal(np.mod(counts.to_numpy(), 1), 0).all():
+if not np.equal(
+    np.mod(counts.to_numpy(), 1), 0
+).all():
     raise ValueError("Counts must be integers.")
 
 counts = counts.astype("int64")
@@ -81,7 +78,7 @@ counts = counts.astype("int64")
 # Remove genes with zero counts in all samples
 counts = counts.loc[:, counts.sum(axis=0) > 0]
 
-print("Count matrix shape:", counts.shape)
+print("Final count matrix shape:", counts.shape)
 
 # ==========================================
 # Sample metadata
@@ -149,7 +146,7 @@ results.to_csv(
     index=False
 )
 
-# Save statistically significant genes
+# Save significant genes
 significant = results[
     results["padj"].notna() &
     (results["padj"] < 0.05)
@@ -161,7 +158,7 @@ significant.to_csv(
 )
 
 # ==========================================
-# Save normalised counts
+# Normalised counts
 # ==========================================
 
 normalized_counts = pd.DataFrame(
@@ -213,13 +210,16 @@ plt.close()
 print("\n========== ANALYSIS SUMMARY ==========")
 
 print("Total genes tested:", len(results))
+
 print(
     "Genes with adjusted p-values:",
     results["padj"].notna().sum()
 )
+
 print("Genes with FDR < 0.05:", len(significant))
 
 print("\nTop 15 genes:")
+
 print(
     results.sort_values(
         "padj",
@@ -230,5 +230,7 @@ print(
 print("\nResults saved in:")
 print(output_dir)
 
-print("\nIMPORTANT: Only two biological replicates per group.")
+print("\nIMPORTANT:")
+print("Only two biological replicates per group.")
 print("Treat findings as exploratory.")
+
